@@ -10,7 +10,7 @@ The build requires a compatible x86-64 UEFI system that accepts unsigned EFI app
 
 ## Build and verify
 
-Use Python 3.11 or newer, Make, NASM, GNU binutils with the `i386pep` linker, and QEMU with OVMF for the boot tests.
+Use Python 3.11 or newer, Make, NASM and GNU binutils with the `i386pep` linker. The boot tests also use Git, mtools, QEMU and OVMF.
 
 ```sh
 make release

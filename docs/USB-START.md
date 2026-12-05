@@ -9,10 +9,10 @@ Use an empty, mounted FAT32 USB drive. If it needs formatting, back up its files
 Open a terminal in the root of the USB drive. Clone the repository into the current directory using the final dot.
 
 ```sh
-git clone <repository-url> .
+git clone "REPOSITORY_URL" .
 ```
 
-Replace `<repository-url>` with the location of the InferOS repository that contains the EFI file. You can also clone from the supplied Git bundle using its full path.
+Replace `REPOSITORY_URL` with the URL of the InferOS repository that contains the EFI file. You can also clone from the supplied Git bundle using its full path.
 
 ```sh
 git clone "/path/to/inferos-usb-source.bundle" .

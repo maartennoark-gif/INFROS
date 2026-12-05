@@ -15,7 +15,7 @@ import time
 import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-from mkimage import DATA_START, SECTOR, build_image
+from mkimage import DATA_START, ESP_SECTORS, ESP_START, SECTOR, build_image
 
 EXPECTED = (
     "Once upon a time, there was a little girl named Lily. She loved to play",
@@ -115,12 +115,8 @@ def run_guest(folder, image, ssd, cpu, drive_type="nvme", corrupt=False):
         else:
             qemu += ["-device", "ide-hd,drive=ssd,bus=ide.0,bootindex=2"]
         if usb:
-            if usb.is_dir():
-                fat = {"driver": "vvfat", "dir": str(usb), "fat-type": 32, "read-only": True, "node-name": "stick"}
-                qemu += ["-blockdev", json.dumps(fat)]
-            else:
-                qemu += ["-drive", f"if=none,id=stick,format=raw,readonly=on,file={usb}"]
-            qemu += ["-device", "qemu-xhci", "-device", "usb-storage,drive=stick,removable=on,bootindex=1",
+            qemu += ["-drive", f"if=none,id=stick,format=raw,readonly=on,file={usb}",
+                     "-device", "qemu-xhci", "-device", "usb-storage,drive=stick,removable=on,bootindex=1",
                      "-device", "usb-kbd"]
         before = sha(ssd)
         with subprocess.Popen(qemu, stderr=subprocess.PIPE) as guest:
@@ -168,6 +164,21 @@ def run_guest(folder, image, ssd, cpu, drive_type="nvme", corrupt=False):
         print(f"{cpu}, {drive_type}: USB generation passed, zero SSD writes, SSD boots after removing USB")
 
 
+def clone_usb(folder, template, repository):
+    checkout = folder / "checkout"
+    checkout.mkdir()
+    subprocess.run(["git", "clone", "--quiet", "--no-local", repository, str(checkout)], check=True)
+    assert (checkout / "EFI/BOOT/BOOTX64.EFI").is_file()
+    assert not (checkout / "build").exists()
+    drive = folder / "clone-usb.img"
+    shutil.copyfile(template, drive)
+    volume = f"{drive}@@{ESP_START * SECTOR}"
+    # Format a fresh FAT32 partition, then populate it from the clone alone.
+    subprocess.run(["mformat", "-i", volume, "-F", "-T", str(ESP_SECTORS), "::"], check=True)
+    subprocess.run(["mcopy", "-s", "-i", volume, *map(str, sorted(checkout.iterdir())), "::/"], check=True)
+    return drive
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", type=Path, required=True)
@@ -189,12 +200,10 @@ def main():
         print("The 36 MiB raw image also booted when written to a 256 MiB virtual USB drive")
         run_guest(folder / "intel-sata", image, ssd, "Nehalem", "sata")
         if args.clone_source:
-            checkout = folder / "fat32-root"
-            checkout.mkdir()
-            subprocess.run(["git", "clone", "--quiet", "--no-local", args.clone_source, str(checkout)], check=True)
-            assert (checkout / "EFI/BOOT/BOOTX64.EFI").is_file()
-            assert not (checkout / "build").exists()
-            run_guest(folder / "clone", checkout, ssd, "qemu64")
+            cloned = clone_usb(folder, image, args.clone_source)
+            clone_hash = sha(cloned)
+            run_guest(folder / "clone", cloned, ssd, "qemu64")
+            assert sha(cloned) == clone_hash
             print("A fresh Git clone booted directly from the virtual FAT32 USB root")
         corrupted = folder / "corrupt-usb.img"
         shutil.copyfile(image, corrupted)
