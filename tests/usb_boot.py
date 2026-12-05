@@ -115,8 +115,12 @@ def run_guest(folder, image, ssd, cpu, drive_type="nvme", corrupt=False):
         else:
             qemu += ["-device", "ide-hd,drive=ssd,bus=ide.0,bootindex=2"]
         if usb:
-            qemu += ["-drive", f"if=none,id=stick,format=raw,readonly=on,file={usb}",
-                     "-device", "qemu-xhci", "-device", "usb-storage,drive=stick,removable=on,bootindex=1",
+            if usb.is_dir():
+                fat = {"driver": "vvfat", "dir": str(usb), "fat-type": 32, "read-only": True, "node-name": "stick"}
+                qemu += ["-blockdev", json.dumps(fat)]
+            else:
+                qemu += ["-drive", f"if=none,id=stick,format=raw,readonly=on,file={usb}"]
+            qemu += ["-device", "qemu-xhci", "-device", "usb-storage,drive=stick,removable=on,bootindex=1",
                      "-device", "usb-kbd"]
         before = sha(ssd)
         with subprocess.Popen(qemu, stderr=subprocess.PIPE) as guest:
@@ -168,6 +172,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--clone-source", help="boot a fresh clone from the repository or Git bundle")
     args = parser.parse_args()
     image = args.image.resolve(strict=True)
     before = sha(image)
@@ -183,6 +188,14 @@ def main():
         assert sha(larger_usb) == larger_before
         print("The 36 MiB raw image also booted when written to a 256 MiB virtual USB drive")
         run_guest(folder / "intel-sata", image, ssd, "Nehalem", "sata")
+        if args.clone_source:
+            checkout = folder / "fat32-root"
+            checkout.mkdir()
+            subprocess.run(["git", "clone", "--quiet", "--no-local", args.clone_source, str(checkout)], check=True)
+            assert (checkout / "EFI/BOOT/BOOTX64.EFI").is_file()
+            assert not (checkout / "build").exists()
+            run_guest(folder / "clone", checkout, ssd, "qemu64")
+            print("A fresh Git clone booted directly from the virtual FAT32 USB root")
         corrupted = folder / "corrupt-usb.img"
         shutil.copyfile(image, corrupted)
         model = args.model.read_bytes()

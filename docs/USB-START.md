@@ -1,23 +1,38 @@
-# InferOS USB starten
+# Boot InferOS from USB
 
-Dieses Paket startet TinyStories Q5 offline auf einem x86-64-PC mit UEFI. Modell, Vokabular und Programm stecken gemeinsam in der EFI-Datei. Internet, Installation und Modell-Download sind beim Start überflüssig.
+The repository includes `EFI/BOOT/BOOTX64.EFI` with the TinyStories Q5 model and tokenizer built in. The boot PC needs no installation, build tools, internet connection or model download.
 
-1. Entpacke `inferos-usb.img.gz`. Prüfe bei Bedarf vorher die SHA-256-Summe in `SHA256SUMS`.
-2. Schreibe `inferos-usb.img` mit einem USB-Image-Programm auf einen leeren USB-Stick. Wähle den Stick anhand von Name und Kapazität. Das Schreiben des Abbilds löscht vorhandene Daten auf dem gewählten Stick.
-3. Wähle den Stick im einmaligen UEFI-Bootmenü. Die normale Startreihenfolge kann dabei beibehalten werden.
-4. Tippe am Prompt einen kurzen englischen Satzanfang und drücke Enter. Enter ohne Eingabe beginnt eine neue Geschichte. Escape fährt die Sitzung am Prompt herunter.
-5. Ziehe den Stick nach dem Ausschalten ab und starte den PC wie gewohnt.
+## Clone directly onto a USB drive
 
-Wenn die Firmware bereits von der FAT32-Partition eines USB-Sticks starten kann, lässt sich alternativ der Ordner `EFI` aus dem Paket direkt darauf kopieren. Verwende dafür einen Stick ohne vorhandene Datei `EFI/BOOT/BOOTX64.EFI`.
+Use an empty, mounted FAT32 USB drive. If it needs formatting, back up its files first. The clone goes at the **root of the drive** so UEFI can find `EFI/BOOT/BOOTX64.EFI`.
 
-## Welche PCs sind unterstützt?
+Open a terminal in the root of the USB drive. Clone the repository into the current directory using the final dot.
 
-Das Image enthält eine unsignierte Anwendung für 64-Bit-UEFI. Ein PC braucht einen USB-Startmodus, eine kompatible UEFI-Konsole und Firmware, die das Image zulässt. Secure-Boot-Durchsetzung, 32-Bit-UEFI, klassisches BIOS und ARM sind mit diesem Paket nicht abgedeckt. Tests laufen mit Intel- und AMD-CPU-Profilen in QEMU. Die Freigabe auf physischen PCs steht noch aus.
+```sh
+git clone <repository-url> .
+```
 
-Die EFI-Anwendung nutzt die Firmware für Anzeige, Tastatur und Ausschalten. Die Inferenz läuft offline in x86-64-Assembly im Speicher. Die Texteingabe unterstützt druckbares ASCII, bis zu 63 Zeichen pro Prompt.
+Replace `<repository-url>` with the location of the InferOS repository that contains the EFI file. You can also clone from the supplied Git bundle using its full path.
 
-## Interne SSD und Engram
+```sh
+git clone "/path/to/inferos-usb-source.bundle" .
+```
 
-Die Anwendung enthält keinen Zugriff auf interne Dateisysteme oder Blockgeräte. Sie installiert nichts, speichert keine Prompts und schreibt keine Startreihenfolge. Firmware kann eigene Startprotokolle führen.
+A Git checkout that creates a nested `INFROS` folder puts the EFI file outside the standard boot path. If your system adds a hidden file to an empty drive and Git rejects the destination, you can copy the repository's `EFI` folder to the drive root instead.
 
-TinyStories lädt zusammen mit der Anwendung in den RAM und benötigt während der Generierung keine weiteren USB-Lesezugriffe. Das große Qwen4-Modell mit Engram gehört noch nicht zu diesem Paket. Für dieses Modell ist eine externe USB-SSD der vorgesehene schnelle Speicher. Ein späterer RAM-Cache kann häufig angeforderte Engram-Zeilen halten. Eine temporäre Datei auf einer internen SSD wäre eine separate Option mit ausdrücklicher Freigabe. Bei Stromausfall oder abruptem Abziehen wäre automatisches Löschen nicht garantiert.
+## Start and shut down
+
+1. Eject the USB drive and plug it into the target PC.
+2. Select the USB drive from the one-time UEFI boot menu. The normal boot order can stay as it is.
+3. At the prompt, type a short English phrase and press Enter. Pressing Enter on an empty prompt starts a new story.
+4. Press Escape at the prompt to power off. Remove the drive after shut down and start the PC normally.
+
+If you use the release ZIP, you can copy its `EFI` folder to the root of an existing bootable FAT32 drive. The ZIP also includes `inferos-usb.img.gz` for image writers. Writing the raw image erases the selected drive's existing partition layout. The ZIP's `SHA256SUMS` contains checksums for both compressed and decompressed images.
+
+## Compatibility and storage
+
+InferOS requires **64-bit x86 UEFI**, USB startup and a working UEFI console. The EFI application is unsigned. Secure Boot enforcement, 32-bit UEFI, legacy BIOS and ARM are outside this build's compatibility. Intel and AMD CPU profiles have been tested in QEMU. Physical hardware coverage is pending.
+
+InferOS uses the firmware console for input, output and power-off. The Assembly runtime generates text from RAM and accepts up to 63 printable ASCII characters per prompt. It does not write to the internal SSD, create boot entries or store prompts. Firmware may keep its own boot records.
+
+The current build includes TinyStories Q5. Qwen4 and its Engram storage are still pending. [Compatibility and project status](STATUS.md)
