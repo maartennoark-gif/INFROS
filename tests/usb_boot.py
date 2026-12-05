@@ -174,7 +174,14 @@ def main():
     with tempfile.TemporaryDirectory(prefix="inferos-usb-") as workdir:
         folder = Path(workdir)
         ssd = original_disk(folder)
-        run_guest(folder / "amd-nvme", image, ssd, "qemu64")
+        larger_usb = folder / "larger-usb.img"
+        shutil.copyfile(image, larger_usb)
+        with larger_usb.open("r+b") as output:
+            output.truncate(256 * 1024 * 1024)
+        larger_before = sha(larger_usb)
+        run_guest(folder / "amd-nvme", larger_usb, ssd, "qemu64")
+        assert sha(larger_usb) == larger_before
+        print("The 36 MiB raw image also booted when written to a 256 MiB virtual USB drive")
         run_guest(folder / "intel-sata", image, ssd, "Nehalem", "sata")
         corrupted = folder / "corrupt-usb.img"
         shutil.copyfile(image, corrupted)

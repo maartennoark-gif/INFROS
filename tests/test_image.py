@@ -56,22 +56,25 @@ class ImageTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build_image(b"MZ" + bytes(64), link)
             with self.assertRaises(ValueError):
-                package(protected, link)
+                package(protected, protected, link)
             self.assertEqual(protected.read_bytes(), b"unchanged")
 
     def test_reproducible_package(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
             image = folder / "input.img"
+            application = folder / "BOOTX64.EFI"
             payload = b"test image" * 100
             image.write_bytes(payload)
+            application.write_bytes(b"MZ" + bytes(64))
             first, second = folder / "a.zip", folder / "b.zip"
-            package(image, first)
-            package(image, second)
+            package(image, application, first)
+            package(image, application, second)
             self.assertEqual(first.read_bytes(), second.read_bytes())
             with zipfile.ZipFile(first) as archive:
                 self.assertIsNone(archive.testzip())
                 self.assertEqual(gzip.decompress(archive.read("inferos-usb.img.gz")), payload)
+                self.assertEqual(archive.read("EFI/BOOT/BOOTX64.EFI"), application.read_bytes())
                 for line in archive.read("SHA256SUMS").decode().splitlines():
                     digest, name = line.split()
                     data = payload if name == "inferos-usb.img" else archive.read(name)

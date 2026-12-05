@@ -11,7 +11,7 @@ make release
 make test
 ```
 
-The host build downloads two pinned TinyStories files into `build/checkpoints` and verifies their SHA-256 values. Set `CHECKPOINT` to an existing copy to build offline. The output is `build/inferos-usb-q5.zip`, with a compressed 36 MiB raw GPT/FAT32 USB image, checksums and German boot instructions. [USB-Startanleitung](docs/USB-START.md)
+The host build downloads two pinned TinyStories files into `build/checkpoints` and verifies their SHA-256 values. Set `CHECKPOINT` to an existing copy to build offline. The output is `build/inferos-usb-q5.zip`, with a compressed 36 MiB raw GPT/FAT32 USB image, the standalone UEFI file, checksums and German boot instructions. [USB-Startanleitung](docs/USB-START.md)
 
 On Debian, the QEMU tests default to `/usr/share/OVMF/OVMF_CODE_4M.fd` and `OVMF_VARS_4M.fd`. Set `QEMU`, `OVMF_CODE` and `OVMF_VARS` to override those defaults. The tests use disposable images and OVMF variable stores.
 

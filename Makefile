@@ -20,8 +20,8 @@ $(BUILD)/BOOTX64.EFI: $(BUILD)/boot.obj
 $(BUILD)/inferos-usb.img: $(BUILD)/BOOTX64.EFI tools/mkimage.py
 	$(PYTHON) tools/mkimage.py $< $@
 
-$(BUILD)/inferos-usb-q5.zip: $(BUILD)/inferos-usb.img tools/package.py docs/USB-START.md docs/TINYSTORIES-LICENSE.txt LICENSE
-	$(PYTHON) tools/package.py $< $@
+$(BUILD)/inferos-usb-q5.zip: $(BUILD)/inferos-usb.img $(BUILD)/BOOTX64.EFI tools/package.py docs/USB-START.md docs/TINYSTORIES-LICENSE.txt LICENSE
+	$(PYTHON) tools/package.py $< $(BUILD)/BOOTX64.EFI $@
 
 $(BUILD)/inferos-usb-q5.zip.sha256: $(BUILD)/inferos-usb-q5.zip
 	cd $(BUILD) && sha256sum inferos-usb-q5.zip > inferos-usb-q5.zip.sha256

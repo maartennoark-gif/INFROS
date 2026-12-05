@@ -13,7 +13,7 @@ GUIDES = ((ROOT / "docs/USB-START.md", "USB-START.md"),
           (ROOT / "LICENSE", "LICENSE"))
 
 
-def package(image, target):
+def package(image, application, target):
     if target.is_symlink() or (target.exists() and not target.is_file()):
         raise ValueError("package output must be a regular file")
     raw_hash = hashlib.sha256()
@@ -26,7 +26,7 @@ def package(image, target):
                 compressed.write(chunk)
         output.seek(0)
         compressed_image = output.read()
-    files = [("inferos-usb.img.gz", compressed_image)]
+    files = [("inferos-usb.img.gz", compressed_image), ("EFI/BOOT/BOOTX64.EFI", application.read_bytes())]
     files.extend((name, path.read_bytes()) for path, name in GUIDES)
     checksums = [f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in files]
     checksums.append(f"{raw_hash.hexdigest()}  inferos-usb.img\n")
@@ -48,9 +48,10 @@ def package(image, target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
+    parser.add_argument("application", type=Path)
     parser.add_argument("package", type=Path)
     args = parser.parse_args()
-    package(args.image, args.package)
+    package(args.image, args.application, args.package)
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@ Dieses Paket startet TinyStories Q5 offline auf einem x86-64-PC mit UEFI. Modell
 4. Tippe am Prompt einen kurzen englischen Satzanfang und drücke Enter. Enter ohne Eingabe beginnt eine neue Geschichte. Escape fährt die Sitzung am Prompt herunter.
 5. Ziehe den Stick nach dem Ausschalten ab und starte den PC wie gewohnt.
 
+Wenn die Firmware bereits von der FAT32-Partition eines USB-Sticks starten kann, lässt sich alternativ der Ordner `EFI` aus dem Paket direkt darauf kopieren. Verwende dafür einen Stick ohne vorhandene Datei `EFI/BOOT/BOOTX64.EFI`.
+
 ## Welche PCs sind unterstützt?
 
 Das Image enthält eine unsignierte Anwendung für 64-Bit-UEFI. Ein PC braucht einen USB-Startmodus, eine kompatible UEFI-Konsole und Firmware, die das Image zulässt. Secure-Boot-Durchsetzung, 32-Bit-UEFI, klassisches BIOS und ARM sind mit diesem Paket nicht abgedeckt. Tests laufen mit Intel- und AMD-CPU-Profilen in QEMU. Die Freigabe auf physischen PCs steht noch aus.
