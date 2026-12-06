@@ -25,7 +25,7 @@ A Git checkout that creates a nested `INFROS` folder puts the EFI file outside t
 1. Eject the USB drive and plug it into the target PC.
 2. Select the USB drive from the one-time UEFI boot menu. The normal boot order can stay as it is.
 3. At the prompt, type a short English phrase and press Enter. Pressing Enter on an empty prompt starts a new story.
-4. Press Escape at the prompt to power off. Remove the drive after shut down and start the PC normally.
+4. Tap Escape during generation to cancel and return to the prompt. Press Escape at the prompt to power off. Remove the drive after shutdown and start the PC normally.
 
 If you use the release ZIP, you can copy its `EFI` folder to the root of an existing bootable FAT32 drive. The ZIP also includes `inferos-usb.img.gz` for image writers. Writing the raw image erases the selected drive's existing partition layout. The ZIP's `SHA256SUMS` contains checksums for both compressed and decompressed images.
 

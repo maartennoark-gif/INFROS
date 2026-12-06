@@ -23,6 +23,10 @@ Run `make refresh-efi` when updating the tracked boot file after an Assembly or 
 
 On Debian, the QEMU tests default to `/usr/share/OVMF/OVMF_CODE_4M.fd` and `OVMF_VARS_4M.fd`. Set `QEMU`, `OVMF_CODE` and `OVMF_VARS` to override those defaults. The tests use disposable images and OVMF variable stores.
 
+## Contributing
+
+See the [contributor guide](CONTRIBUTING.md) for the test setup and first tasks. GitHub runs the build and USB boot checks on pushes to `main` and on pull requests.
+
 ## Verified behavior
 
 The boot tests cover a fresh Git clone on virtual FAT32 media and a raw USB image. They use Intel and AMD CPU profiles beside writable SATA and NVMe test SSDs. Two completions match an independent llama2.c run on the expanded Q5 weights. Both SSD images report zero writes during the InferOS session and retain their original SHA-256 hashes. After the USB drive is removed, the virtual SSD starts its original EFI application. The embedded model CRC protects against accidental corruption. The firmware remains responsible for USB input, console rendering and power-off.

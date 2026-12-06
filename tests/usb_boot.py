@@ -69,6 +69,11 @@ class Qmp:
         self.run("send-key", keys=[{"type": "qcode", "data": key}], **{"hold-time": 30})
         time.sleep(0.08)
 
+    def tap_sequence(self, *keys):
+        events = [{"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": key}}}
+                  for key in keys for down in (True, False)]
+        self.run("input-send-event", events=events)
+
 
 def firmware(variable, filename):
     configured = os.environ.get(variable)
@@ -139,6 +144,12 @@ def run_guest(folder, image, ssd, cpu, drive_type="nvme", corrupt=False):
                         responses = [line.partition("Story > ")[2].strip() for line in transcript().splitlines()
                                      if "Story > " in line]
                         assert tuple(responses) == EXPECTED, responses
+                        controller.tap_sequence("ret", "esc")
+                        wait_for(lambda: "Generation cancelled.\n\nPrompt> " in transcript(),
+                                 guest, "cancelled generation and a fresh prompt")
+                        controller.key("ret")
+                        wait_for(lambda: transcript().count("Prompt> ") >= 5, guest, "generation after cancellation")
+                        assert f"Story >  {EXPECTED[0]}" in transcript().split("Generation cancelled.", 1)[1]
                         stats = controller.run("query-blockstats", **{"query-nodes": True})
                         internal = next(node for node in stats if node.get("node-name") == "ssd")
                         assert internal["stats"]["wr_operations"] == internal["stats"]["wr_bytes"] == 0

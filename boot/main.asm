@@ -6,6 +6,7 @@ section .text
 
 %define MAX_PROMPT 63
 %define OUTPUT_TOKENS 20
+%define SCAN_ESC 23
 %include "story_offsets.inc"
 
 ; UEFI x64 entry point. The firmware remains active to support its console
@@ -44,7 +45,7 @@ efi_main:
 .input:
     call read_key
     jc .return
-    cmp dx, 23                  ; UEFI scan code for Escape
+    cmp dx, SCAN_ESC
     je .shutdown
     cmp ax, 13
     je .generate
@@ -81,6 +82,9 @@ efi_main:
     xor r13d, r13d
     lea r15, [tokens]
 .prefill:
+    call generation_cancelled
+    test eax, eax
+    jnz .cancel
     mov edi, [r15 + r13 * 4]
     mov esi, r13d
     call story_forward
@@ -89,11 +93,15 @@ efi_main:
     jb .prefill
     mov r14d, OUTPUT_TOKENS
 .next_token:
+    mov r15d, eax
+    call generation_cancelled
+    test eax, eax
+    jnz .cancel
+    mov eax, r15d
     cmp eax, 1
     je .complete
     cmp eax, 2
     je .complete
-    mov r15d, eax
     call display_token
     dec r14d
     jz .complete
@@ -104,6 +112,10 @@ efi_main:
     jmp .next_token
 .complete:
     lea rsi, [finished]
+    call print_text
+    jmp .session
+.cancel:
+    lea rsi, [cancelled]
     call print_text
     jmp .session
 .corrupt:
@@ -203,6 +215,22 @@ read_key:
     clc
     ret
 
+; Poll once between model steps. Text input is active again at the prompt.
+generation_cancelled:
+    sub rsp, 40
+    mov rcx, [console_in]
+    lea rdx, [efi_key]
+    call [rcx + 8]             ; EFI_SIMPLE_TEXT_INPUT_PROTOCOL.ReadKeyStroke
+    add rsp, 40
+    test rax, rax
+    jnz .no
+    cmp word [efi_key], SCAN_ESC
+    sete al
+    ret
+.no:
+    xor eax, eax
+    ret
+
 display_token:
     mov ecx, eax
     shl ecx, 4
@@ -232,12 +260,13 @@ display_token:
 
 section .rdata align=16
 intro: db 13, 10, "InferOS USB  |  Offline  |  TinyStories Q5", 13, 10
-       db "Enter generates a story. Esc powers off this session.", 13, 10, 0
+       db "Enter generates a story. Esc cancels generation or powers off at the prompt.", 13, 10, 0
 input_hint: db "Use printable ASCII. An empty prompt starts a new story.", 13, 10, 0
 model_corrupt: db "Embedded model checksum failed.", 13, 10, 0
 prompt_label: db 13, 10, "Prompt> ", 0
 response_label: db 13, 10, "Story > ", 0
 finished: db 13, 10, 0
+cancelled: db 13, 10, "Generation cancelled.", 13, 10, 0
 shutdown: db 13, 10, "Shutting down. Remove the USB drive after power-off.", 13, 10, 0
 erase: db 8, " ", 8, 0
 normal_mxcsr: dd 0x1f80

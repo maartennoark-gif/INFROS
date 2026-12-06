@@ -2,7 +2,7 @@
 
 | Platform or feature | Current evidence |
 | --- | --- |
-| 64-bit UEFI USB boot, AMD CPU profile, NVMe SSD | QEMU q35 with OVMF. Prompt, generation, power-off and subsequent SSD boot verified. |
+| 64-bit UEFI USB boot, AMD CPU profile, NVMe SSD | QEMU q35 with OVMF. Prompt entry, generation, cancellation, a new generation after cancellation, power-off and subsequent SSD boot verified. |
 | 64-bit UEFI USB boot, Intel Nehalem CPU profile, SATA SSD | The same sequence verified in QEMU. |
 | Fresh Git clone at the root of a FAT32 USB drive | A clone of the supplied Git bundle booted in QEMU with its checked-in EFI file. |
 | SSD contents | A writable internal image remained byte-identical across both boots on each profile. QEMU recorded zero writes to the internal image before the USB session shut down. |
